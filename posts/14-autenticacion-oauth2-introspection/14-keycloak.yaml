@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-kong-lab-realm
+  namespace: javier
+data:
+  kong-lab-realm.json: |
+    {
+      "realm": "kong-lab",
+      "enabled": true,
+      "accessTokenLifespan": 60,
+      "clients": [
+        {
+          "clientId": "kong-introspection",
+          "name": "Kong Introspection Lab",
+          "enabled": true,
+          "protocol": "openid-connect",
+          "publicClient": false,
+          "secret": "client-secret",
+          "standardFlowEnabled": false,
+          "directAccessGrantsEnabled": false,
+          "serviceAccountsEnabled": true,
+          "protocolMappers": [
+            {
+              "name": "kong-introspection-audience",
+              "protocol": "openid-connect",
+              "protocolMapper": "oidc-audience-mapper",
+              "consentRequired": false,
+              "config": {
+                "included.client.audience": "kong-introspection",
+                "id.token.claim": "false",
+                "access.token.claim": "true",
+                "lightweight.claim": "false"
+              }
+            }
+          ]
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: javier
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.7.0
+          args:
+            - start-dev
+            - --import-realm
+          env:
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              value: admin
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              value: admin
+            - name: KC_HOSTNAME
+              value: http://keycloak.javier.svc.cluster.local:8080
+            - name: JAVA_OPTS_KC_HEAP
+              value: -Xms256m -Xmx512m
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /realms/kong-lab
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            failureThreshold: 30
+          resources:
+            requests:
+              memory: 512Mi
+            limits:
+              memory: 768Mi
+          volumeMounts:
+            - name: realm
+              mountPath: /opt/keycloak/data/import/kong-lab-realm.json
+              subPath: kong-lab-realm.json
+              readOnly: true
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-kong-lab-realm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: javier
+spec:
+  selector:
+    app: keycloak
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

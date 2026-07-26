@@ -1,0 +1,9 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongConsumer
+metadata:
+  name: key-auth-client
+  namespace: javier
+  annotations:
+    kubernetes.io/ingress.class: kong
+username: key-client
+credentials: [key-auth-credential]

@@ -1,0 +1,492 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongConsumer
+metadata:
+  name: basic-auth-client
+  namespace: javier
+  annotations:
+    kubernetes.io/ingress.class: kong
+username: alice
+credentials:
+  - basic-auth-credential
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: basic-auth
+  namespace: javier
+  annotations:
+    konghq.com/plugins: basic-auth
+spec:
+  parentRefs:
+    - name: kong
+      namespace: kong
+  hostnames:
+    - echo.javiercd.es
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /basic-auth
+      backendRefs:
+        - name: echo
+          port: 80
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: basic-auth
+  namespace: javier
+plugin: basic-auth
+config:
+  hide_credentials: true
+  realm: javier-basic-auth
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: basic-auth-credential
+  namespace: javier
+  labels:
+    konghq.com/credential: basic-auth
+stringData:
+  username: alice
+  password: alice-basic-password
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongConsumer
+metadata:
+  name: key-auth-client
+  namespace: javier
+  annotations:
+    kubernetes.io/ingress.class: kong
+username: key-client
+credentials:
+  - key-auth-credential
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: key-auth
+  namespace: javier
+  annotations:
+    konghq.com/plugins: key-auth
+spec:
+  parentRefs:
+    - name: kong
+      namespace: kong
+  hostnames:
+    - echo.javiercd.es
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /key-auth
+      backendRefs:
+        - name: echo
+          port: 80
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: key-auth
+  namespace: javier
+plugin: key-auth
+config:
+  key_names:
+    - apikey
+  key_in_header: true
+  key_in_query: false
+  key_in_body: false
+  hide_credentials: true
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: key-auth-credential
+  namespace: javier
+  labels:
+    konghq.com/credential: key-auth
+stringData:
+  key: my-super-secret-api-key
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongConsumer
+metadata:
+  name: hmac-auth-client
+  namespace: javier
+  annotations:
+    kubernetes.io/ingress.class: kong
+username: hmac-client
+credentials:
+  - hmac-auth-credential
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hmac-auth
+  namespace: javier
+  annotations:
+    konghq.com/plugins: hmac-auth
+spec:
+  parentRefs:
+    - name: kong
+      namespace: kong
+  hostnames:
+    - echo.javiercd.es
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /hmac-auth
+      backendRefs:
+        - name: echo
+          port: 80
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: hmac-auth
+  namespace: javier
+plugin: hmac-auth
+config:
+  enforce_headers:
+    - date
+    - '@request-target'
+    - host
+  hide_credentials: true
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: hmac-auth-credential
+  namespace: javier
+  labels:
+    konghq.com/credential: hmac-auth
+stringData:
+  username: hmac-client
+  secret: hmac-shared-secret
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongConsumer
+metadata:
+  name: jwt-client
+  namespace: javier
+  annotations:
+    kubernetes.io/ingress.class: kong
+username: jwt-client
+credentials:
+  - jwt-credential
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: jwt
+  namespace: javier
+  annotations:
+    konghq.com/plugins: jwt
+spec:
+  parentRefs:
+    - name: kong
+      namespace: kong
+  hostnames:
+    - echo.javiercd.es
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /jwt
+      backendRefs:
+        - name: echo
+          port: 80
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: jwt
+  namespace: javier
+plugin: jwt
+config:
+  claims_to_verify:
+    - exp
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jwt-credential
+  namespace: javier
+  labels:
+    konghq.com/credential: jwt
+stringData:
+  key: jwt-client
+  secret: jwt-shared-secret
+  algorithm: HS256
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: oauth2-introspection
+  namespace: javier
+  annotations:
+    konghq.com/plugins: oauth2-introspection
+spec:
+  parentRefs:
+    - name: kong
+      namespace: kong
+  hostnames:
+    - echo.javiercd.es
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /oauth2-introspection
+      backendRefs:
+        - name: echo
+          port: 80
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: oauth2-introspection
+  namespace: javier
+plugin: oauth2-introspection
+config:
+  introspection_url: http://keycloak.kong.javiercd.es:8080/realms/kong-lab/protocol/openid-connect/token/introspect
+  authorization_value: Basic REPLACE_WITH_BASE64_CLIENT_CREDENTIALS
+  token_type_hint: access_token
+  ttl: 30
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: openid-connect
+  namespace: javier
+  annotations:
+    konghq.com/plugins: openid-connect
+spec:
+  parentRefs:
+    - name: kong
+      namespace: kong
+  hostnames:
+    - echo.javiercd.es
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /oidc
+      backendRefs:
+        - name: echo
+          port: 80
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: openid-connect
+  namespace: javier
+plugin: openid-connect
+config:
+  issuer: http://keycloak.kong.javiercd.es:8080/realms/kong-lab
+  client_id:
+    - kong-gateway
+  client_secret:
+    - kong-gateway-secret
+  client_auth:
+    - client_secret_post
+  auth_methods:
+    - authorization_code
+    - session
+  redirect_uri:
+    - http://echo.javiercd.es/oidc/callback
+  session_secret: OIDCkicSessionSecret32bytesABC12
+  session_storage: cookie
+  session_cookie_secure: false
+  session_cookie_http_only: true
+  session_cookie_same_site: Lax
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongConsumer
+metadata:
+  name: saml-alice
+  namespace: javier
+  annotations:
+    kubernetes.io/ingress.class: kong
+username: alice@example.test
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: saml
+  namespace: javier
+  annotations:
+    konghq.com/plugins: saml
+spec:
+  parentRefs:
+    - name: kong
+      namespace: kong
+  hostnames:
+    - echo.javiercd.es
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /saml
+      backendRefs:
+        - name: echo
+          port: 80
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: saml
+  namespace: javier
+plugin: saml
+config:
+  idp_certificate: REPLACE_WITH_IDP_X509_CERTIFICATE
+  idp_sso_url: https://idp.example.test/saml/sso
+  issuer: https://echo.javiercd.es/saml
+  assertion_consumer_path: /saml/callback
+  session_secret: SAMLkicSessionSecret32bytesABC12
+  session_storage: cookie
+  validate_assertion_signature: true
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongConsumer
+metadata:
+  name: anonymous-session
+  namespace: javier
+  annotations:
+    kubernetes.io/ingress.class: kong
+    konghq.com/plugins: session-anonymous-deny
+username: anonymous-session
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: session-anonymous-deny
+  namespace: javier
+plugin: request-termination
+config:
+  status_code: 403
+  message: Forbidden
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongConsumer
+metadata:
+  name: session-client
+  namespace: javier
+  annotations:
+    kubernetes.io/ingress.class: kong
+username: session-client
+credentials:
+  - session-key-credential
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: session
+  namespace: javier
+  annotations:
+    konghq.com/plugins: session,session-key-auth
+spec:
+  parentRefs:
+    - name: kong
+      namespace: kong
+  hostnames:
+    - echo.javiercd.es
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /session
+      backendRefs:
+        - name: echo
+          port: 80
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: session-key-auth
+  namespace: javier
+plugin: key-auth
+config:
+  key_names:
+    - apikey
+  key_in_header: true
+  key_in_query: false
+  key_in_body: false
+  hide_credentials: true
+  anonymous: anonymous-session
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: session-key-credential
+  namespace: javier
+  labels:
+    konghq.com/credential: key-auth
+stringData:
+  key: session-api-key
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: session
+  namespace: javier
+plugin: session
+config:
+  storage: cookie
+  cookie_secure: false
+  cookie_http_only: true
+  cookie_same_site: Strict
+  secret: session-kic-secret-32-bytes-change-me
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ldap-auth
+  namespace: javier
+  annotations:
+    konghq.com/plugins: ldap-auth
+spec:
+  parentRefs:
+    - name: kong
+      namespace: kong
+  hostnames:
+    - echo.javiercd.es
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /ldap-auth
+      backendRefs:
+        - name: echo
+          port: 80
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: ldap-auth
+  namespace: javier
+plugin: ldap-auth
+config:
+  ldap_host: ldap.forumsys.com
+  ldap_port: 389
+  start_tls: false
+  ldaps: false
+  base_dn: dc=example,dc=com
+  attribute: uid
+  header_type: ldap
+  hide_credentials: true
+  verify_ldap_host: false
+---
+# OAuth2 Authentication is intentionally not a KIC lab. Kong documents it as
+# traditional-only because it writes tokens to the database. This manifest is
+# kept as a guardrail so it is not accidentally applied to the KIC Gateway.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oauth2-kic-not-supported
+  namespace: javier
+data:
+  reason: traditional-only
+  route-host: echo.javiercd.es
+  route-path: /oauth2

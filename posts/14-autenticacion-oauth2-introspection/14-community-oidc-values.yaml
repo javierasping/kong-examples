@@ -1,0 +1,19 @@
+gateway:
+  image:
+    repository: kong/kong-gateway
+    tag: "3.10"
+  proxy:
+    loadBalancerIP: 192.168.121.200
+  plugins:
+    configMaps:
+      - name: kong-plugin-oidc
+        pluginName: oidc
+  deployment:
+    userDefinedVolumes:
+      - name: kong-resty-openidc
+        configMap:
+          name: kong-resty-openidc
+    userDefinedVolumeMounts:
+      - name: kong-resty-openidc
+        mountPath: /opt/resty
+        readOnly: true

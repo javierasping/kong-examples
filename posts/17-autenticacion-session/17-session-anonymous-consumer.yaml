@@ -1,0 +1,9 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongConsumer
+metadata:
+  name: anonymous-session
+  namespace: javier
+  annotations:
+    kubernetes.io/ingress.class: kong
+    konghq.com/plugins: session-anonymous-deny
+username: anonymous-session

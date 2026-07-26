@@ -1,0 +1,130 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-saml-realms
+  namespace: javier
+data:
+  kong-saml-broker-realm.json: |
+    {
+      "realm": "kong-saml-broker",
+      "enabled": true,
+      "clients": [
+        {
+          "clientId": "kong-saml-gateway",
+          "enabled": true,
+          "protocol": "openid-connect",
+          "publicClient": false,
+          "secret": "kong-saml-gateway-secret",
+          "standardFlowEnabled": true,
+          "redirectUris": ["http://echo.javiercd.es/saml/callback"],
+          "webOrigins": ["http://echo.javiercd.es"]
+        }
+      ]
+    }
+  saml-idp-realm.json: |
+    {
+      "realm": "saml-idp",
+      "enabled": true,
+      "clients": [
+        {
+          "clientId": "http://saml.192.168.121.200.nip.io/realms/kong-saml-broker",
+          "name": "Kong SAML Broker",
+          "enabled": true,
+          "protocol": "saml",
+          "redirectUris": ["http://saml.192.168.121.200.nip.io/realms/kong-saml-broker/broker/saml-idp/endpoint"],
+          "attributes": {
+            "saml.authnstatement": "true",
+            "saml.assertion.signature": "true",
+            "saml.server.signature": "true",
+            "saml.client.signature": "false",
+            "saml.force.post.binding": "true",
+            "saml_name_id_format": "email"
+          }
+        }
+      ],
+      "users": [
+        {
+          "username": "alice",
+          "enabled": true,
+          "emailVerified": true,
+          "firstName": "Alice",
+          "lastName": "SAML",
+          "email": "alice@example.test",
+          "credentials": [
+            {
+              "type": "password",
+              "value": "alice-password",
+              "temporary": false
+            }
+          ]
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak-saml
+  namespace: javier
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak-saml
+  template:
+    metadata:
+      labels:
+        app: keycloak-saml
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.7.0
+          args: [start-dev, --import-realm]
+          env:
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              value: admin
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              value: admin
+            - name: KC_HOSTNAME
+              value: http://saml.192.168.121.200.nip.io
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: JAVA_OPTS_KC_HEAP
+              value: -Xms384m -Xmx768m
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /realms/kong-saml-broker
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            failureThreshold: 30
+          resources:
+            requests:
+              memory: 640Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: realms
+              mountPath: /opt/keycloak/data/import
+              readOnly: true
+      volumes:
+        - name: realms
+          configMap:
+            name: keycloak-saml-realms
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-saml
+  namespace: javier
+spec:
+  selector:
+    app: keycloak-saml
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+

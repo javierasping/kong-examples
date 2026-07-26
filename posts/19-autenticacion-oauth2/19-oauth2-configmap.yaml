@@ -1,0 +1,12 @@
+# OAuth2 Authentication is intentionally not a KIC lab. Kong documents it as
+# traditional-only because it writes tokens to the database. This manifest is
+# kept as a guardrail so it is not accidentally applied to the KIC Gateway.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oauth2-kic-not-supported
+  namespace: javier
+data:
+  reason: traditional-only
+  route-host: echo.javiercd.es
+  route-path: /oauth2

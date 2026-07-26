@@ -1,0 +1,12 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: session
+  namespace: javier
+plugin: session
+config:
+  storage: cookie
+  cookie_secure: false
+  cookie_http_only: true
+  cookie_same_site: Strict
+  secret: session-kic-secret-32-bytes-change-me

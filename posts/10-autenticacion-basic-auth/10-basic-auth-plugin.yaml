@@ -1,0 +1,9 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: basic-auth
+  namespace: javier
+plugin: basic-auth
+config:
+  hide_credentials: true
+  realm: javier-basic-auth

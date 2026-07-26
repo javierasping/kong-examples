@@ -1,0 +1,16 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: ldap-auth
+  namespace: javier
+plugin: ldap-auth
+config:
+  ldap_host: ldap.forumsys.com
+  ldap_port: 389
+  start_tls: false
+  ldaps: false
+  base_dn: dc=example,dc=com
+  attribute: uid
+  header_type: ldap
+  hide_credentials: true
+  verify_ldap_host: false

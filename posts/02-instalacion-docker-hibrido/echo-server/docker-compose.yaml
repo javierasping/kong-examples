@@ -1,0 +1,15 @@
+services:
+  echo-server:
+    image: hashicorp/http-echo:latest
+    container_name: echo-server
+    hostname: echo-server
+    restart: unless-stopped
+    environment:
+      ENABLE__ENVIRONMENT: "false"
+    networks:
+      - kong-net
+
+networks:
+  kong-net:
+    external: true
+

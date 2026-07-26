@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-oidc-realm
+  namespace: javier
+data:
+  kong-oidc-lab-realm.json: |
+    {
+      "realm": "kong-oidc-lab",
+      "enabled": true,
+      "displayName": "Kong OIDC Lab",
+      "accessTokenLifespan": 300,
+      "clients": [
+        {
+          "clientId": "kong-gateway",
+          "name": "Kong Gateway",
+          "enabled": true,
+          "protocol": "openid-connect",
+          "publicClient": false,
+          "secret": "kong-gateway-secret",
+          "standardFlowEnabled": true,
+          "directAccessGrantsEnabled": false,
+          "serviceAccountsEnabled": false,
+          "redirectUris": [
+            "http://echo.javiercd.es/oidc/callback"
+          ],
+          "webOrigins": [
+            "http://echo.javiercd.es"
+          ]
+        }
+      ],
+      "users": [
+        {
+          "username": "alice",
+          "enabled": true,
+          "emailVerified": true,
+          "firstName": "Alice",
+          "lastName": "Example",
+          "email": "alice@example.test",
+          "credentials": [
+            {
+              "type": "password",
+              "value": "alice-password",
+              "temporary": false
+            }
+          ]
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak-oidc
+  namespace: javier
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak-oidc
+  template:
+    metadata:
+      labels:
+        app: keycloak-oidc
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.7.0
+          args:
+            - start-dev
+            - --import-realm
+          env:
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              value: admin
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              value: admin
+            - name: KC_HOSTNAME
+              value: http://keycloak.192.168.121.200.nip.io
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: JAVA_OPTS_KC_HEAP
+              value: -Xms256m -Xmx512m
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /realms/kong-oidc-lab
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            failureThreshold: 30
+          resources:
+            requests:
+              memory: 512Mi
+            limits:
+              memory: 768Mi
+          volumeMounts:
+            - name: realm
+              mountPath: /opt/keycloak/data/import/kong-oidc-lab-realm.json
+              subPath: kong-oidc-lab-realm.json
+              readOnly: true
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-oidc-realm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-oidc
+  namespace: javier
+spec:
+  selector:
+    app: keycloak-oidc
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+

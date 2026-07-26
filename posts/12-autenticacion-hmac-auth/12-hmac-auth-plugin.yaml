@@ -1,0 +1,9 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: hmac-auth
+  namespace: javier
+plugin: hmac-auth
+config:
+  enforce_headers: [date, '@request-target', host]
+  hide_credentials: true

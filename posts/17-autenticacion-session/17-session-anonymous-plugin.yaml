@@ -1,0 +1,9 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: session-anonymous-deny
+  namespace: javier
+plugin: request-termination
+config:
+  status_code: 403
+  message: Forbidden

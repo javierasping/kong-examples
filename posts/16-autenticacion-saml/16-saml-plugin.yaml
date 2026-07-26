@@ -1,0 +1,33 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: saml
+  namespace: javier
+plugin: kong-openid-connect
+config:
+  client_id: kong-saml-gateway
+  discovery: http://saml.192.168.121.200.nip.io/realms/kong-saml-broker/.well-known/openid-configuration
+  redirect_uri: http://echo.javiercd.es/saml/callback
+  scope: openid profile email
+  response_type: code
+  token_endpoint_auth_method: client_secret_post
+  authorization_params:
+    kc_idp_hint: saml-idp
+  session_cookie_name: kong_saml_bridge_session
+  session_cookie_lifetime: 3600
+  session_storage: cookie
+  session_cookie_secure: false
+  session_cookie_httponly: true
+  session_cookie_samesite: Lax
+  ssl_verify: false
+configPatches:
+  - path: /client_secret
+    valueFrom:
+      secretKeyRef:
+        name: saml-bridge-secrets
+        key: client-secret
+  - path: /session_secret
+    valueFrom:
+      secretKeyRef:
+        name: saml-bridge-secrets
+        key: session-secret
